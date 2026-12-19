@@ -1,0 +1,451 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>PixelPlus</title>
+
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background-color: #f2f5fa;
+    margin: 0;
+    padding: 20px;
+}
+
+h1 {
+    color: #1675df;
+    font-size: 36px;
+}
+
+h2 {
+    color: #333;
+}
+
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 12px 22px;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 8px;
+}
+
+.start-button {
+    background-color: #1675df;
+    color: white;
+}
+
+.done-button {
+    background-color: #ff8c00;
+    color: white;
+    font-weight: bold;
+}
+
+.back-button {
+    background-color: #777;
+    color: white;
+}
+
+input[type="number"] {
+    width: 85px;
+    padding: 10px;
+    font-size: 16px;
+    margin: 8px;
+}
+
+#editor {
+    display: none;
+}
+
+#pixelGrid {
+    display: grid;
+    margin: 20px auto;
+    width: fit-content;
+    max-width: 95%;
+    border: 1px solid #aaa;
+    overflow: auto;
+}
+
+.pixel {
+    width: 24px;
+    height: 24px;
+    background-color: white;
+    border: 1px solid #cccccc;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.palette {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 20px auto;
+    max-width: 500px;
+}
+
+.color {
+    width: 32px;
+    height: 32px;
+    border: 2px solid #888;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.color.selected {
+    outline: 3px solid #333;
+    outline-offset: 2px;
+}
+
+#customColor {
+    width: 45px;
+    height: 38px;
+    cursor: pointer;
+}
+
+#editor h2 {
+    color: #1675df;
+}
+
+#gridContainer {
+    max-width: 100%;
+    overflow: auto;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- Welcome screen -->
+
+<div id="welcome">
+
+    <h1>Welcome to pixelplus!</h1>
+
+    <h2>Make your own pixel art!</h2>
+
+    <p>Choose the size of your pixel art:</p>
+
+    <label>
+        Width:
+        <input type="number" id="gridWidth"
+               value="16" min="1" max="500">
+    </label>
+
+    <br>
+
+    <label>
+        Height:
+        <input type="number" id="gridHeight"
+               value="16" min="1" max="500">
+    </label>
+
+    <br>
+
+    <button class="start-button" onclick="startDrawing()">
+        Start drawing!
+    </button>
+
+</div>
+
+
+<!-- Drawing screen -->
+
+<div id="editor">
+
+    <h2>PixelPlus Editor</h2>
+
+    <div id="gridContainer">
+        <div id="pixelGrid"></div>
+    </div>
+
+    <h3>Choose your color:</h3>
+
+    <div class="palette" id="palette">
+
+        <button class="color selected"
+            style="background-color: black"
+            data-color="#000000"></button>
+
+        <button class="color"
+            style="background-color: white"
+            data-color="#ffffff"></button>
+
+        <button class="color"
+            style="background-color: red"
+            data-color="#ff0000"></button>
+
+        <button class="color"
+            style="background-color: orange"
+            data-color="#ff8800"></button>
+
+        <button class="color"
+            style="background-color: yellow"
+            data-color="#ffff00"></button>
+
+        <button class="color"
+            style="background-color: green"
+            data-color="#00aa00"></button>
+
+        <button class="color"
+            style="background-color: blue"
+            data-color="#0000ff"></button>
+
+        <button class="color"
+            style="background-color: purple"
+            data-color="#800080"></button>
+
+        <button class="color"
+            style="background-color: pink"
+            data-color="#ff69b4"></button>
+
+        <button class="color"
+            style="background-color: brown"
+            data-color="#8b4513"></button>
+
+        <button class="color"
+            style="background-color: gray"
+            data-color="#808080"></button>
+
+    </div>
+
+    <p>Custom color:</p>
+
+    <input type="color" id="customColor" value="#000000">
+
+    <br>
+
+    <button class="done-button" onclick="downloadArt()">
+        Done - Download Art!
+    </button>
+
+    <button class="back-button" onclick="goBack()">
+        Back
+    </button>
+
+</div>
+
+
+<script>
+
+// Selected drawing color
+let selectedColor = "#000000";
+
+// Grid dimensions
+let width = 16;
+let height = 16;
+
+
+// Start drawing
+function startDrawing() {
+
+    width = Number(document.getElementById("gridWidth").value);
+    height = Number(document.getElementById("gridHeight").value);
+
+    if (
+        !Number.isInteger(width) ||
+        !Number.isInteger(height) ||
+        width < 1 ||
+        height < 1 ||
+        width > 500 ||
+        height > 500
+    ) {
+
+        alert("Please choose a size between 1 and 500.");
+
+        return;
+    }
+
+    document.getElementById("welcome").style.display = "none";
+
+    document.getElementById("editor").style.display = "block";
+
+    createGrid();
+}
+
+
+// Create pixel grid
+function createGrid() {
+
+    const grid = document.getElementById("pixelGrid");
+
+    grid.innerHTML = "";
+
+    grid.style.gridTemplateColumns =
+        `repeat(${width}, 24px)`;
+
+    for (let i = 0; i < width * height; i++) {
+
+        const pixel = document.createElement("div");
+
+        pixel.className = "pixel";
+
+        pixel.dataset.color = "";
+
+        pixel.addEventListener("click", function() {
+
+            if (this.dataset.color !== "") {
+
+                // Erase colored pixel
+                this.style.backgroundColor = "white";
+
+                this.dataset.color = "";
+
+            } else {
+
+                // Color empty pixel
+                this.style.backgroundColor = selectedColor;
+
+                this.dataset.color = selectedColor;
+
+            }
+
+        });
+
+        grid.appendChild(pixel);
+
+    }
+
+}
+
+
+// Select palette colors
+document.querySelectorAll(".color").forEach(button => {
+
+    button.addEventListener("click", function() {
+
+        selectedColor = this.dataset.color;
+
+        document.querySelectorAll(".color").forEach(b => {
+
+            b.classList.remove("selected");
+
+        });
+
+        this.classList.add("selected");
+
+        document.getElementById("customColor").value =
+            selectedColor;
+
+    });
+
+});
+
+
+// Custom color picker
+document.getElementById("customColor")
+.addEventListener("input", function() {
+
+    selectedColor = this.value;
+
+    document.querySelectorAll(".color").forEach(b => {
+
+        b.classList.remove("selected");
+
+    });
+
+});
+
+
+// Download artwork as PNG without grid lines
+function downloadArt() {
+
+    const pixels = document.querySelectorAll(".pixel");
+
+    const scale = 20;
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = width * scale;
+
+    canvas.height = height * scale;
+
+    const ctx = canvas.getContext("2d");
+
+    // Transparent background
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    pixels.forEach((pixel, index) => {
+
+        const color = pixel.dataset.color;
+
+        if (color !== "") {
+
+            const x = index % width;
+
+            const y = Math.floor(index / width);
+
+            ctx.fillStyle = color;
+
+            ctx.fillRect(
+                x * scale,
+                y * scale,
+                scale,
+                scale
+            );
+
+        }
+
+    });
+
+    // Create PNG file
+    canvas.toBlob(function(blob) {
+
+        if (!blob) {
+
+            alert("Could not create PNG image.");
+
+            return;
+
+        }
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.download = "pixelplus-art.png";
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        setTimeout(function() {
+
+            URL.revokeObjectURL(url);
+
+        }, 1000);
+
+    }, "image/png");
+
+}
+
+
+// Return to welcome screen
+function goBack() {
+
+    document.getElementById("editor").style.display = "none";
+
+    document.getElementById("welcome").style.display = "block";
+
+}
+
+</script>
+
+</body>
+</html>
